@@ -1,10 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="no-js">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Daedalus</title>
   <link rel="icon" href="/static/daedalus.svg" type="image/svg+xml">
+  <meta name="color-scheme" content="light dark">
+  <!-- Apply the saved or system theme before first paint (no flash) -->
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/base.css">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/ui.js" defer></script>
@@ -20,6 +23,7 @@
       <span class="pill pill--accent" id="demo" hidden>demo: scripted replies, real sandbox</span>
     </div>
     <span class="note" id="sandbox"></span>
+    <button class="theme-toggle" type="button" aria-label="Switch to dark mode"><span class="theme-toggle__label">Dark</span></button>
   </header>
   <main class="chat-layout">
     <nav class="sidebar" aria-label="Chats">
