@@ -47,3 +47,13 @@ pre.code code { background: none; border: 0; padding: 0; font: inherit; }
 .filelist li { display: flex; justify-content: space-between; gap: .5rem; font-size: .88rem; }
 .filelist a { color: var(--text); font-family: var(--mono); text-decoration: none; word-break: break-all; }
 .filelist a:hover { text-decoration: underline; }
+
+/* ==== Colour where it means something (2026-12-15) ====
+   The black & white theme stays; states get their colour on top of their word or glyph:
+   good green, warning amber, high orange, bad / critical red, info blue. Each keeps 4.5:1. */
+:root, :root[data-theme] { --st-good: #1b7f3b; --st-warn: #8a5a00; --st-high: #b34700; --st-bad: #c62828; --st-info: #1d4ed8; --st-on: #ffffff; }
+:root[data-theme="dark"] { --st-good: #4ade80; --st-warn: #ffd166; --st-high: #ff9f43; --st-bad: #ff6b6b; --st-info: #60a5fa; --st-on: #000000; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { --st-good: #4ade80; --st-warn: #ffd166; --st-high: #ff9f43; --st-bad: #ff6b6b; --st-info: #60a5fa; --st-on: #000000; }
+}
+.output--bad { border-color: var(--st-bad); }
