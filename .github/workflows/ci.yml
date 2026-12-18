@@ -29,8 +29,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - run: pip install bandit pip-audit
+      - run: pip install bandit pip-audit ruff
       - name: Static analysis (bandit)
         run: bandit -q -r app
+      - name: Lint (ruff, pyflakes rules)
+        run: ruff check --select F .
       - name: Dependency audit (pip-audit)
         run: pip-audit -r requirements.txt
