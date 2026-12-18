@@ -255,9 +255,7 @@ def test_killed_run_mentions_both_limits(tmp_path):
 def test_concurrent_messages_in_one_chat_are_serialized(monkeypatch):
     """Two messages at once must not run the same Agent in two threads."""
     import asyncio
-    import sys
     import threading
-    import types
 
     pytest.importorskip("telegram")
     from app.handlers import telegram as tg
