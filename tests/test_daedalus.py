@@ -358,3 +358,112 @@ def test_flood_message_and_named_container(tmp_path):
     assert cmd[cmd.index("--name") + 1] == "daedalus-run-ab" and "--name" not in docker_command("img", ".", 20)
     r = run_python("x", "img", str(tmp_path), 5, runner=lambda *a, **k: Captured(137, "xxx", "", overflow=True))
     assert "[stopped: the code printed more than 64 kB]" in r.output and not r.timed_out
+
+
+# --- the Telegram handlers, with a fake bot ----------------------------------------------
+
+def telegram_handlers(monkeypatch, tmp_path, answer=lambda text: NS(text="ok", runs=[]), per_hour=None):
+    pytest.importorskip("telegram")
+    from app.handlers import telegram as tg
+
+    class FakeAgent:
+        resets = 0
+
+        def __init__(self, *a, **k):
+            pass
+
+        def ask(self, text):
+            return answer(text)
+
+        def reset(self):
+            FakeAgent.resets += 1
+
+    monkeypatch.setattr(tg, "Agent", FakeAgent)
+    found = []
+
+    class FakeBuilder:
+        def token(self, t):
+            return self
+
+        def build(self):
+            return NS(add_handler=found.append)
+
+    monkeypatch.setattr("telegram.ext.ApplicationBuilder", FakeBuilder)
+    env = {"TELEGRAM_TOKEN": "t", "ALLOWED_USER_ID": "7", "ANTHROPIC_API_KEY": "k"}
+    if per_hour:
+        env["DAEDALUS_REQUESTS_PER_HOUR"] = str(per_hour)
+    settings = load_settings(env)
+    settings = type(settings)(**{**settings.__dict__, "workspace": str(tmp_path)})
+    tg.build_app(settings, client=None)
+    by_name = {}
+    for h in found:
+        names = getattr(h, "commands", None)
+        by_name[min(names) if names else "text"] = h.callback
+    return by_name, FakeAgent
+
+
+def say(callback, text, user=7):
+    import asyncio
+    sent = []
+
+    class Msg:
+        def __init__(self):
+            self.text = text
+
+        async def reply_text(self, t):
+            assert t, "Telegram refuses an empty message"
+            sent.append(t)
+
+    async def action(*a, **k):
+        pass
+
+    update = NS(effective_message=Msg(), message=None, effective_user=NS(id=user) if user else None,
+                effective_chat=NS(id=1))
+    asyncio.run(callback(update, NS(bot=NS(send_chat_action=action))))
+    return sent
+
+
+def test_strangers_get_no_answer_at_all(monkeypatch, tmp_path):
+    h, agent = telegram_handlers(monkeypatch, tmp_path)
+    for name in ("text", "help", "reset"):
+        assert say(h[name], "hello", user=8) == [], name
+        assert say(h[name], "hello", user=None) == [], name
+    assert agent.resets == 0
+
+
+def test_help_reset_and_a_normal_answer(monkeypatch, tmp_path):
+    h, agent = telegram_handlers(monkeypatch, tmp_path, answer=lambda t: NS(text=f"you said {t}", runs=[1, 2]))
+    assert "/reset" in say(h["help"], "/help")[0]
+    assert say(h["reset"], "/reset") == ["Conversation cleared."] and agent.resets == 1
+    assert say(h["text"], "  hi  ") == ["you said hi\n\n⚙️ 2 sandbox run(s)"]
+
+
+def test_empty_and_oversized_messages_are_refused(monkeypatch, tmp_path):
+    h, _ = telegram_handlers(monkeypatch, tmp_path)
+    assert "Empty or too long" in say(h["text"], "   ")[0]
+    assert "Empty or too long" in say(h["text"], "x" * 8001)[0]
+
+
+@pytest.mark.parametrize("text", ["", "   \n", None])
+def test_an_empty_answer_still_reaches_the_user(monkeypatch, tmp_path, text):
+    h, _ = telegram_handlers(monkeypatch, tmp_path, answer=lambda t: NS(text=text, runs=[]))
+    assert say(h["text"], "hi") == ["(no answer this time; try asking again)"]
+
+
+def test_a_failing_request_is_reported_and_the_bot_lives(monkeypatch, tmp_path):
+    def boom(t):
+        raise ConnectionError("api down")
+    h, _ = telegram_handlers(monkeypatch, tmp_path, answer=boom)
+    assert say(h["text"], "hi") == ["Something went wrong (ConnectionError). Try again."]
+
+
+def test_rate_limit_per_user(monkeypatch, tmp_path):
+    h, _ = telegram_handlers(monkeypatch, tmp_path, per_hour=2)
+    assert say(h["text"], "a") == ["ok"] and say(h["text"], "b") == ["ok"]
+    assert say(h["text"], "c") == ["Rate limit reached, try again later."]
+
+
+def test_a_long_answer_is_split_for_telegram(monkeypatch, tmp_path):
+    h, _ = telegram_handlers(monkeypatch, tmp_path, answer=lambda t: NS(text="line\n" * 1500, runs=[]))
+    parts = say(h["text"], "hi")
+    assert len(parts) == 2 and all(len(p) <= 4000 for p in parts) and "".join(parts) == ("line\n" * 1500).strip()

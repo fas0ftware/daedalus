@@ -95,7 +95,9 @@ def build_app(settings, client):
                 log.exception("request failed")
                 return await message.reply_text(f"Something went wrong ({type(exc).__name__}). Try again.")
         footer = f"\n\n⚙️ {len(reply.runs)} sandbox run(s)" if reply.runs else ""
-        for part in chunks(reply.text + footer):
+        # Telegram refuses an empty message, so an empty answer would reach the user as nothing.
+        text = (reply.text or "").strip() or "(no answer this time; try asking again)"
+        for part in chunks(text + footer):
             await message.reply_text(part)
 
     app = ApplicationBuilder().token(settings.telegram_token).build()
