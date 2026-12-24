@@ -1,7 +1,7 @@
 # Daedalus
 
 [![CI](https://github.com/fas0ftware/daedalus/actions/workflows/ci.yml/badge.svg)](https://github.com/fas0ftware/daedalus/actions/workflows/ci.yml)
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.1-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-yellow)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
@@ -101,6 +101,8 @@ sandbox/Dockerfile        sandbox image (Python 3.12, numpy, pandas)
 ```
 
 ## Changelog
+
+- **0.2.1** – An empty answer from the model now reaches you as a short note instead of nothing (Telegram refuses empty messages, so the reply was lost). The Telegram side is fully covered by tests with a fake bot.
 
 - **0.2.0** – Daedalus Web: the assistant in the browser with chats, sandbox runs shown with their output and code, chat-folder downloads, and a `--demo` mode that needs no API key.
 
